@@ -1,0 +1,77 @@
+body {
+            font-family: 'Courier Prime', monospace;
+            background-color: #0a0a0a;
+            color: #e5e5e5;
+            overflow-x: hidden;
+        }
+        .font-patent-title {
+            font-family: 'Space Grotesk', 'Courier Prime', monospace;
+            letter-spacing: 0.08em;
+        }
+        .font-patent-serif {
+            font-family: 'IM Fell English', Georgia, serif;
+        }
+        .font-mono-cad {
+            font-family: 'Courier Prime', monospace;
+        }
+        /* Suwaki w stylu monochromatycznym */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 14px;
+            width: 14px;
+            border-radius: 50%;
+            background: #e5e5e5;
+            border: 2px solid #0a0a0a;
+            cursor: pointer;
+            margin-top: -5px;
+            box-shadow: 0 0 0 1px rgba(229, 229, 229, 0.55);
+            transition: transform 0.1s, background-color 0.15s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #ffffff;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #333333;
+            border-radius: 2px;
+        }
+        input:disabled { cursor: not-allowed; }
+        input[type=range]:disabled::-webkit-slider-thumb { background: #8a8a8a; cursor: not-allowed; }
+        /* Czysty biały arkusz kreślarski */
+        .cad-viewport {
+            background-color: #ffffff;
+            cursor: grab;
+            touch-action: none;
+        }
+        .cad-viewport:active {
+            cursor: grabbing;
+        }
+        /* Monochromatyczny pasek przewijania */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d0d0d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #333333;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #525252;
+        }
+
+
+/* Moduł wyceny — pola formularza */
+.quote-input{display:block;width:100%;margin-top:5px;border:1px solid #3c424d;border-radius:9px;background:#242830;padding:8px 10px;color:#f3f4f6;font-family:monospace}.quote-input:focus{outline:none;border-color:#e8b66d}
+
+/* Nakładka wykresu płynności — tylko na szerokich ekranach */
+@media (max-width:1023px){#width-chart{display:none !important}}

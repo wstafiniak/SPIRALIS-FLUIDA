@@ -1,0 +1,50 @@
+/* SPIRALIS FLUIDA UI skin — visual layer only; geometry and DOM contracts remain unchanged. */
+:root {
+  color-scheme: dark;
+  --ui-bg: #0F1115;
+  --ui-card: #161920;
+  --ui-raised: #1D212A;
+  --ui-line: #2A2F3A;
+  --ui-text: #EAE6DF;
+  --ui-muted: #9A9892;
+  --ui-accent: #D6A86E;
+  --ui-accent-deep: #9F7744;
+}
+html, body { background: var(--ui-bg) !important; color: var(--ui-text) !important; }
+body { font-family: 'Plus Jakarta Sans', sans-serif !important; background-image: radial-gradient(circle at 76% 8%, rgba(214,168,110,.10), transparent 36%), radial-gradient(circle at 12% 84%, rgba(242,239,233,.035), transparent 34%) !important; }
+.font-patent-title { font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif !important; letter-spacing: .12em !important; }
+.font-patent-serif { font-family: 'Cormorant Garamond', Georgia, serif !important; }
+.font-mono-cad { font-family: 'JetBrains Mono', monospace !important; }
+header { background: rgba(15,17,21,.96) !important; border-color: var(--ui-line) !important; box-shadow: 0 12px 34px -28px #000 !important; backdrop-filter: blur(14px); }
+header h1 { letter-spacing: .10em !important; }
+header button, aside button, #cheek-view-toolbar button, #viewport-container button { border-radius: 11px !important; transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease; }
+header button:hover, aside button:hover { border-color: rgba(214,168,110,.65) !important; }
+aside { background: rgba(15,17,21,.96) !important; border-color: var(--ui-line) !important; scrollbar-color: #343944 #0F1115; }
+aside > div[class*="bg-[#1a1a1a]"] { background: linear-gradient(180deg, rgba(22,25,32,.98), rgba(20,23,30,.98)) !important; border: 1px solid var(--ui-line) !important; border-radius: 18px !important; box-shadow: 0 14px 34px -26px #000, inset 0 1px 0 rgba(242,239,233,.035); padding: 14px !important; }
+aside [class*="bg-[#0d0d0d]"], aside [class*="bg-[#141414]"], aside [class*="bg-[#171717]"], aside [class*="bg-[#292929]"] { background-color: var(--ui-raised) !important; }
+aside [class*="border-[#303030]"], aside [class*="border-[#383838]"], aside [class*="border-[#2b2b2b]"], aside [class*="border-[#404040]"], aside [class*="border-[#4a4a4a]"] { border-color: var(--ui-line) !important; }
+aside [class*="text-[#FF5200]"], aside [class*="text-[#f5f5f5]"], aside [class*="text-[#ffffff]"] { color: var(--ui-text) !important; }
+aside label, aside [class*="text-[#cccccc]"] { color: #C4C1BA !important; }
+aside [class*="text-[#8a8a8a]"], aside [class*="text-[#a3a3a3]"] { color: var(--ui-muted) !important; }
+input:not([type="range"]), select { background: #11151C !important; color: var(--ui-text) !important; border: 1px solid var(--ui-line) !important; border-radius: 9px !important; }
+input:not([type="range"]):focus, select:focus { outline: none !important; border-color: var(--ui-accent) !important; box-shadow: 0 0 0 2px rgba(214,168,110,.12) !important; }
+input[type=range]::-webkit-slider-runnable-track { height: 2px !important; background: #343944 !important; }
+input[type=range]::-webkit-slider-thumb { background: var(--ui-accent) !important; border-color: var(--ui-bg) !important; box-shadow: 0 0 0 1px rgba(214,168,110,.5), 0 0 12px rgba(214,168,110,.25) !important; }
+input[type=range]::-moz-range-track { height: 2px !important; background: #343944 !important; }
+input[type=range]::-moz-range-thumb { background: var(--ui-accent) !important; border-color: var(--ui-bg) !important; }
+#tab-plan, #tab-cheek { border: 1px solid var(--ui-line) !important; }
+#tab-plan.bg-\[\#2b2b2b\], #tab-cheek.bg-\[\#2b2b2b\] { background: var(--ui-accent) !important; color: #111318 !important; border-color: var(--ui-accent) !important; }
+#viewport-container { background: #F2EFE9 !important; box-shadow: inset 0 0 0 1px rgba(15,17,21,.12); }
+#cheek-view-toolbar, #cad-legend { border-radius: 13px !important; box-shadow: 0 12px 30px -20px rgba(0,0,0,.65) !important; }
+#status-box { border-radius: 13px !important; background: var(--ui-raised) !important; border-color: var(--ui-line) !important; }
+#cnc-table-inner-body, #cnc-table-outer-body { color: var(--ui-text) !important; }
+table thead { background: #11151C !important; }
+::selection { background: rgba(214,168,110,.28); color: #F2EFE9; }
+::-webkit-scrollbar-track { background: #0F1115 !important; }
+::-webkit-scrollbar-thumb { background: #343944 !important; border-radius: 99px !important; }
+::-webkit-scrollbar-thumb:hover { background: var(--ui-accent) !important; }
+@media (max-width: 1023px) {
+  body { min-height: 100vh; height: auto !important; overflow-y: auto !important; }
+  body > div.flex-1 { overflow: visible !important; }
+  #viewport-container { min-height: 58vh; }
+}

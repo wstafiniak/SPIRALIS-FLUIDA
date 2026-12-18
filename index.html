@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spiralis Fluida | Generator schodów zabiegowych — rzut, rozwinięcia policzków, DXF, wycena</title>
+    <!-- Ładowanie Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonty Techniczne & Kreślarskie: Space Grotesk, Courier Prime, IM Fell English -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=IM+Fell+English:ital@0;1&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+
+	<link rel="stylesheet" href="./css/styles.css">
+    <link rel="stylesheet" href="./css/theme-spiralis.css">
+
+</head>
+<body class="flex flex-col h-screen overflow-hidden select-none">
+
+    <!-- Górny pasek narzędzi (monochromatyczny) -->
+    <header class="bg-[#121212] border-b border-[#2b2b2b] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0 shadow-md">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-[#262626] border border-[#4a4a4a] flex items-center justify-center text-[#f5f5f5] shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v18m0-18c4.97 0 9 4.03 9 9s-4.03 9-9 9m0-18c-4.97 0-9 4.03-9 9s4.03 9 9 9m-6-9h12"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xs sm:text-sm font-bold text-[#ffffff] font-patent-title flex items-center gap-2">
+                    SPIRALIS FLUIDA <span class="text-[#a3a3a3] font-normal text-xs hidden md:inline">| generator schodów zabiegowych</span>
+                </h1>
+                <p class="text-[10px] text-[#8a8a8a] hidden xl:block">Rzut schodów spiralnych z krzywą C2 • rozwinięcia policzków • rysunek DXF, raport PDF i wycena</p>
+            </div>
+        </div>
+
+        <!-- GŁÓWNA NAWIGACJA WIDOKÓW -->
+        <div id="workspace-view-toolbar" class="flex items-center flex-wrap gap-1 bg-[#0a0a0a] p-1 rounded-xl border border-[#2b2b2b] shadow-inner">
+            <button id="tab-plan" data-workspace-view="plan" class="workspace-view-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#2b2b2b] text-white border border-[#595959] shadow-xs transition">Rzut 2D</button>
+            <button id="tab-cheek" data-workspace-view="cheek-outer" class="workspace-view-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[#a3a3a3] hover:text-white transition">Policzek zew.</button>
+            <button id="tab-cheek-inner" data-workspace-view="cheek-inner" class="workspace-view-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[#a3a3a3] hover:text-white transition">Policzek wew.</button>
+            <button id="tab-treads" data-workspace-view="treads" class="workspace-view-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[#a3a3a3] hover:text-white transition">Stopnie</button>
+            <button id="tab-parts-dxf" data-workspace-view="parts-dxf" class="workspace-view-btn px-3 py-1.5 rounded-lg text-xs font-medium text-[#a3a3a3] hover:text-white transition">Rysunek DXF</button>
+        </div>
+
+        <!-- Narzędzia widoku, warstw i eksportu -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btn-reset-view" title="Dopasuj rysunek do arkusza" class="px-2.5 py-1.5 bg-[#1c1c1c] hover:bg-[#292929] text-[#e5e5e5] text-xs font-medium rounded-lg border border-[#3d3d3d] transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-[#bdbdbd]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                <span class="hidden sm:inline">Dopasuj</span>
+            </button>
+            <button id="btn-toggle-grid" title="Pokaż/Ukryj podziałkę arkusza" class="px-2.5 py-1.5 bg-[#292929] text-[#ffffff] border border-[#595959] text-xs font-medium rounded-lg transition">
+                Siatka
+            </button>
+            <button id="btn-toggle-points" title="Pokaż/Ukryj punkty Pi" class="px-2.5 py-1.5 bg-[#292929] text-[#ffffff] border border-[#595959] text-xs font-medium rounded-lg transition">
+                Punkty
+            </button>
+            <button id="btn-toggle-cheeks" title="Pokaż/Ukryj policzki (z grubością) w rzucie z góry" class="px-2.5 py-1.5 bg-[#292929] text-[#ffffff] border border-[#595959] text-xs font-medium rounded-lg transition">
+                Policzki
+            </button>
+            <button id="btn-toggle-c2zone" title="Wypełnienie zakresu miękkiego przejścia C2" class="px-2.5 py-1.5 bg-[#292929] text-[#ffffff] border border-[#595959] text-xs font-medium rounded-lg transition">
+                Strefa C2
+            </button>
+            <button id="btn-toggle-chart" title="Wykres płynności boków stopni (prawy górny róg rzutu)" class="px-2.5 py-1.5 bg-[#292929] text-[#ffffff] border border-[#595959] text-xs font-medium rounded-lg transition">
+                Wykres
+            </button>
+            <button id="btn-toggle-footprints" title="Ślady stóp na stopniach (rozkład powierzchni stopy)" class="px-2.5 py-1.5 bg-[#292929] text-[#ffffff] border border-[#595959] text-xs font-medium rounded-lg transition">
+                Ślady
+            </button>
+            <button id="btn-toggle-dims" title="Pokaż/Ukryj wymiarowanie" class="px-2.5 py-1.5 bg-[#292929] text-[#ffffff] border border-[#595959] text-xs font-medium rounded-lg transition">
+                Wymiary
+            </button>
+            <div class="h-5 w-px bg-[#2b2b2b] mx-0.5"></div>
+            <button id="btn-export-svg" title="Eksportuj rysunek SVG 1:1" class="px-2.5 py-1.5 bg-[#1f1f1f] hover:bg-[#2e2e2e] text-[#ffffff] text-xs font-bold rounded-lg border border-[#525252] shadow-xs transition flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>SVG</span>
+            </button>
+            <button id="btn-export-png" title="Eksportuj arkusz jako PNG" class="px-2.5 py-1.5 bg-[#333333] hover:bg-[#454545] text-[#ffffff] text-xs font-bold rounded-lg border border-[#737373] shadow-xs transition flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span>PNG</span>
+            </button>
+            <button id="btn-open-quote" class="px-3 py-1.5 bg-[#292929] hover:bg-[#383838] text-white text-xs font-bold rounded-lg border border-[#555] transition">Wycena</button>
+            <button id="btn-save-project" class="px-3 py-1.5 bg-[#d9a85f] hover:bg-[#edbd75] text-[#171717] text-xs font-bold rounded-lg border border-[#edbd75] transition">Zapisz projekt</button>
+        </div>
+    </header>
+
+    <!-- Główny układ: Lewy panel parametrów + Środkowy biały arkusz + Prawy panel obliczeń/tabeli CNC -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+        <!-- LEWY PANEL: Parametry geometryczne, wysokości i gniazd (monochromatyczny) -->
+        <aside class="w-full lg:w-80 xl:w-96 bg-[#121212] border-b lg:border-b-0 lg:border-r border-[#2b2b2b] overflow-y-auto p-3 space-y-3 shrink-0 max-h-[38vh] lg:max-h-full z-10">
+            
+            <!-- Sekcja 1: Geometria Bazowa -->
+            <div class="bg-[#1a1a1a] rounded-xl p-3 border border-[#303030] space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[11px] font-bold uppercase tracking-wider text-[#f5f5f5] font-patent-title">I. Geometria Bazowa</h2>
+                    <span class="text-[10px] font-mono-cad text-[#d4d4d4] bg-[#0d0d0d] border border-[#333333] px-1.5 py-0.5 rounded">1 j. = 1 cm</span>
+                </div>
+
+                <!-- Promień zewnętrzny R_zew -->
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-r-out" class="text-[#cccccc] font-medium">Promień zewnętrzny (R<sub>zew</sub>)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-r-out" min="70" max="320" step="1" value="150" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-r-out" min="70" max="320" step="1" value="150" class="w-full">
+                </div>
+
+                <!-- Promień wewnętrzny R_wew -->
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-r-in" class="text-[#cccccc] font-medium">Promień wewnętrzny (R<sub>wew</sub>)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-r-in" min="5" max="180" step="1" value="50" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-r-in" min="5" max="180" step="1" value="50" class="w-full">
+                </div>
+
+                <!-- Kąt obrotu części spiralnej alpha -->
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-angle" class="text-[#cccccc] font-medium">Kąt części spiralnej (α)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-angle" min="30" max="540" step="5" value="200" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">°</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-angle" min="30" max="540" step="5" value="200" class="w-full">
+                </div>
+
+                <!-- Kierunek skrętu -->
+                <div class="pt-0.5">
+                    <label class="block text-[11px] text-[#cccccc] font-medium mb-1">Kierunek skrętu biegu:</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="dir-cw" class="py-1.5 px-2 rounded-lg text-xs font-bold border bg-[#2e2e2e] border-[#666666] text-[#ffffff] transition flex items-center justify-center gap-1.5">
+                            <span>↻ Prawoskrętne</span>
+                        </button>
+                        <button id="dir-ccw" class="py-1.5 px-2 rounded-lg text-xs font-medium border bg-[#0d0d0d] border-[#2b2b2b] text-[#8a8a8a] hover:bg-[#1f1f1f] transition flex items-center justify-center gap-1.5">
+                            <span>↺ Lewoskrętne</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sekcja 4: Wysokość Kondygnacji (H) i Gniazda w Policzku (CNC) -->
+            <div class="bg-[#1a1a1a] rounded-xl p-3 border border-[#303030] space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[11px] font-bold uppercase tracking-wider text-[#ffffff] font-patent-title">IV. Wysokość (H) i Gniazda</h2>
+                    <span id="badge-step-h" class="text-[10px] font-mono-cad font-bold text-[#f5f5f5] bg-[#292929] border border-[#4a4a4a] px-1.5 py-0.5 rounded">h = 20.00 cm</span>
+                </div>
+
+                <!-- Wysokość całkowita kondygnacji H [cm] -->
+                <div class="bg-[#0d0d0d] p-2.5 rounded-lg border border-[#303030] space-y-1.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="num-total-h" class="text-[#ffffff] font-bold">Wysokość całkowita (H)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-total-h" min="150" max="450" step="0.5" value="400" class="w-16 bg-[#171717] border border-[#4a4a4a] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-total-h" min="150" max="450" step="0.5" value="400" class="w-full">
+                    <div class="flex justify-between items-center text-[10px] text-[#8a8a8a] pt-0.5">
+                        <span>Podniesienie h = H / N: <strong id="lbl-rise-h" class="text-[#f5f5f5] font-mono-cad">20.00 cm</strong></span>
+                        <span id="lbl-blondel" class="font-mono-cad text-[#d4d4d4]">2h+g = 65.0</span>
+                    </div>
+                </div>
+
+                <!-- Grubość stopnia (trepu) t [cm] -->
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-tread-t" class="text-[#cccccc] font-medium">Grubość stopnia / trepu (t)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-tread-t" min="3.0" max="6.0" step="0.1" value="4.0" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-tread-t" min="3.0" max="6.0" step="0.1" value="4.0" class="w-full">
+                </div>
+
+                <!-- Nosek stopnia (występ) n [cm] -->
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-nose-n" class="text-[#cccccc] font-medium">Nosek stopnia / występ (n)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-nose-n" min="0.0" max="5.0" step="0.1" value="2.5" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-nose-n" min="0.0" max="5.0" step="0.1" value="2.5" class="w-full">
+                </div>
+
+                <!-- Szerokość wangi / wysokość policzka W [cm] -->
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-cheek-w" class="text-[#cccccc] font-medium">Wysokość policzka / wangi (W)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-cheek-w" min="25" max="80" step="0.5" value="46.0" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-cheek-w" min="25" max="80" step="0.5" value="46.0" class="w-full">
+                </div>
+
+                <!-- Geometria połączenia stopień–policzek -->
+                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[#383838]">
+                    <div>
+                        <label for="num-cheek-thickness" class="block text-[11px] text-[#cccccc] font-medium mb-1">Grubość policzka [cm]</label>
+                        <input type="number" id="num-cheek-thickness" min="1" max="20" step="0.5" value="4" class="w-full bg-[#0d0d0d] border border-[#404040] rounded-lg px-2 py-1 text-right font-mono-cad text-[#ffffff] font-bold text-xs">
+                    </div>
+                    <div>
+                        <label for="num-tenon-depth" class="block text-[11px] text-[#cccccc] font-medium mb-1">Czop / głęb. gniazda [cm]</label>
+                        <input type="number" id="num-tenon-depth" min="0" max="10" step="0.5" value="2" class="w-full bg-[#0d0d0d] border border-[#404040] rounded-lg px-2 py-1 text-right font-mono-cad text-[#ffffff] font-bold text-xs">
+                    </div>
+                </div>
+
+                <!-- Luz montażowy gniazda [mm] + Gniazda na podstopnice -->
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                    <div>
+                        <label for="num-clearance-mm" class="block text-[11px] text-[#cccccc] font-medium mb-1">Luz gniazda [mm]:</label>
+                        <input type="number" id="num-clearance-mm" min="0" max="5" step="0.5" value="4" class="w-full bg-[#0d0d0d] border border-[#404040] rounded-lg px-2 py-1 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <label for="chk-risers" class="flex items-center justify-between bg-[#0d0d0d] border border-[#404040] rounded-lg px-2 py-1.5 text-[11px] text-[#cccccc] cursor-pointer">
+                            <span>Podstopnice (2cm)</span>
+                            <input type="checkbox" id="chk-risers" checked class="w-3.5 h-3.5 accent-[#a3a3a3] rounded cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sekcja 2: Linia Biegu i Wspólny Krok (g) -->
+            <div class="bg-[#1a1a1a] rounded-xl p-3 border border-[#383838] space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[11px] font-bold uppercase tracking-wider text-[#f5f5f5] font-patent-title">II. Linia Biegu (Krok g)</h2>
+                </div>
+
+                <!-- Wspólna głębokość stopnia g [cm] -->
+                <div class="bg-[#0d0d0d] p-2.5 rounded-lg border border-[#303030] space-y-1.5">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="num-step-g" class="text-[#ffffff] font-bold">Głębokość stopnia (b = g)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-step-g" min="15" max="40" step="0.1" value="25.0" class="w-16 bg-[#171717] border border-[#4a4a4a] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-step-g" min="15" max="40" step="0.1" value="25.0" class="w-full">
+                </div>
+
+                <!-- Całkowita liczba stopni N -->
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-total-steps" class="text-[#cccccc] font-medium">Całkowita liczba stopni (N)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-total-steps" min="4" max="40" step="1" value="20" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">szt.</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-total-steps" min="4" max="40" step="1" value="20" class="w-full">
+                </div>
+
+                <!-- Tryb definiowania położenia linii biegu -->
+                <div class="pt-1 border-t border-[#2b2b2b]">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-[11px] text-[#cccccc] font-medium">Położenie linii biegu:</label>
+                        <button id="btn-center-walkline" class="text-[10px] font-bold text-[#f5f5f5] hover:text-white bg-[#292929] hover:bg-[#383838] px-2 py-0.5 rounded border border-[#525252] transition">
+                            Środek (50%)
+                        </button>
+                    </div>
+                    <select id="sel-walkline-mode" class="w-full bg-[#0d0d0d] border border-[#404040] rounded-lg px-2 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#a3a3a3]">
+                        <option value="percent">Procent szerokości biegu (10% – 90%)</option>
+                        <option value="offset-outer">Odsunięcie od policzka zewnętrznego [cm]</option>
+                        <option value="offset-inner">Odsunięcie od policzka wewnętrznego [cm]</option>
+                    </select>
+                </div>
+
+                <!-- Suwak położenia linii biegu (%) -->
+                <div id="box-walkline-percent">
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-wl-pct" class="text-[#cccccc] font-medium">Przesunięcie w szerokości biegu</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-wl-pct" min="10" max="90" step="1" value="50" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">%</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-wl-pct" min="10" max="90" step="1" value="50" class="w-full">
+                </div>
+
+                <!-- Suwak położenia linii biegu (cm) -->
+                <div id="box-walkline-cm" class="hidden">
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label id="lbl-wl-cm" for="num-wl-cm" class="text-[#cccccc] font-medium">Odsunięcie od policzka</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-wl-cm" min="5" max="250" step="1" value="45" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-wl-cm" min="5" max="250" step="1" value="45" class="w-full">
+                </div>
+            </div>
+
+            <!-- Sekcja 3: Rozkład stopni (metody geometrii) -->
+            <div class="bg-[#1a1a1a] rounded-xl p-3 border border-[#383838] space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[11px] font-bold uppercase tracking-wider text-[#FF5200] font-patent-title">III. Metoda geometrii stopni i policzków</h2>
+                </div>
+
+                <!-- Wybór metody geometrii -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="sel-winding-method" class="block text-[11px] text-[#cccccc] font-medium">Metoda geometrii:</label>
+                        <button id="btn-reset-kopyto-c2" type="button" class="py-1 px-2.5 rounded border border-[#555555] bg-[#202020] hover:bg-[#303030] text-[10px] font-bold text-white">Reset</button>
+                    </div>
+                    <select id="sel-winding-method" class="w-full bg-[#0d0d0d] border border-[#404040] rounded-lg px-2 py-1.5 text-xs text-[#ffffff] font-bold focus:outline-none focus:border-[#a3a3a3]">
+                        <option value="spline-c2">Kopyto C2</option>
+                        <option value="radial">Standardowa — stopnie prostopadłe, policzki promień–prosta</option>
+                    </select>
+                </div>
+
+                <div id="box-kopyto-c2" class="bg-[#0d0d0d] p-2.5 rounded-lg border border-[#404040] space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-[#ffffff]">Parametry Kopyta C2</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="num-c2-start-ortho" class="block text-[10px] text-[#cccccc] mb-1">Wejście prostopadłe (stopnie)</label>
+                            <input id="num-c2-start-ortho" type="number" min="0" max="12" step="1" value="3" class="w-full bg-[#171717] border border-[#444] rounded px-2 py-1 text-right text-xs text-white">
+                            <input id="rng-c2-start-ortho" type="range" min="0" max="12" step="1" value="3" class="w-full mt-1">
+                        </div>
+                        <div>
+                            <label for="num-c2-end-ortho" class="block text-[10px] text-[#cccccc] mb-1">Wyjście prostopadłe (stopnie)</label>
+                            <input id="num-c2-end-ortho" type="number" min="0" max="12" step="1" value="3" class="w-full bg-[#171717] border border-[#444] rounded px-2 py-1 text-right text-xs text-white">
+                            <input id="rng-c2-end-ortho" type="range" min="0" max="12" step="1" value="3" class="w-full mt-1">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] text-[#cccccc]"><label for="num-c2-rot-gain">Intensywność obrotu</label><span>%</span></div>
+                        <input id="num-c2-rot-gain" type="number" min="0" max="150" step="5" value="100" class="w-20 float-right bg-[#171717] border border-[#444] rounded px-2 py-1 text-right text-xs text-white">
+                        <input id="rng-c2-rot-gain" type="range" min="0" max="150" step="5" value="100" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] text-[#cccccc]"><label for="num-c2-rot-bias">Rozkład obrotu (wejście ↔ wyjście)</label><span>%</span></div>
+                        <input id="num-c2-rot-bias" type="number" min="-100" max="100" step="5" value="0" class="w-20 float-right bg-[#171717] border border-[#444] rounded px-2 py-1 text-right text-xs text-white">
+                        <input id="rng-c2-rot-bias" type="range" min="-100" max="100" step="5" value="0" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] text-[#cccccc]"><label for="num-c2-blend-steps">Łagodzenie przejścia (stopnie)</label></div>
+                        <input id="num-c2-blend-steps" type="number" min="0.5" max="6" step="0.5" value="2" class="w-20 float-right bg-[#171717] border border-[#444] rounded px-2 py-1 text-right text-xs text-white">
+                        <input id="rng-c2-blend-steps" type="range" min="0.5" max="6" step="0.5" value="2" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] text-[#cccccc]"><label for="num-spline-softness">Miękkość krzywej C2</label><span>%</span></div>
+                        <input id="num-spline-softness" type="number" min="0" max="100" step="1" value="65" class="w-20 float-right bg-[#171717] border border-[#444] rounded px-2 py-1 text-right text-xs text-white">
+                        <input id="rng-spline-softness" type="range" min="0" max="100" step="1" value="65" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] text-[#cccccc]"><label for="num-spline-wmin">Minimalna szerokość przy policzku wewnętrznym</label><span>cm</span></div>
+                        <input id="num-spline-wmin" type="number" min="4" max="22" step="0.5" value="10" class="w-20 float-right bg-[#171717] border border-[#444] rounded px-2 py-1 text-right text-xs text-white">
+                        <input id="rng-spline-wmin" type="range" min="4" max="22" step="0.5" value="10" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] text-[#cccccc]"><label for="num-cheek-balance">Równoważenie wachlarza (0% = tylko wewn., 50% = oba, 100% = tylko zewn.)</label><span>%</span></div>
+                        <input id="num-cheek-balance" type="number" min="0" max="100" step="5" value="50" class="w-20 float-right bg-[#171717] border border-[#444] rounded px-2 py-1 text-right text-xs text-white">
+                        <input id="rng-cheek-balance" type="range" min="0" max="100" step="5" value="50" class="w-full">
+                    </div>
+                    <p class="text-[10px] leading-snug text-[#888888]">Reset przywraca domyślne parametry Kopyta C2. Geometria standardowa nie korzysta z tych ustawień.</p>
+                </div>
+
+                
+            </div>
+
+            <!-- Sekcja 5: Ślady stóp -->
+            <div class="bg-[#1a1a1a] rounded-xl p-3 border border-[#383838] space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[11px] font-bold uppercase tracking-wider text-[#f5f5f5] font-patent-title">V. Ślady stóp</h2>
+                    <span class="text-[10px] font-mono-cad text-[#d4d4d4] bg-[#0d0d0d] border border-[#333333] px-1.5 py-0.5 rounded">29 × 10,5 cm · ±6 cm od osi</span>
+                </div>
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-foot-gap" class="text-[#cccccc] font-medium">Odstęp palców przed noskiem następnego stopnia</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-foot-gap" min="0" max="10" step="0.5" value="2" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-foot-gap" min="0" max="10" step="0.5" value="2" class="w-full">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1">
+                        <label for="num-foot-shift" class="text-[#cccccc] font-medium">Przesunięcie grupy wzdłuż linii biegu</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="num-foot-shift" min="-30" max="30" step="0.5" value="0" class="w-16 bg-[#0d0d0d] border border-[#404040] rounded px-1.5 py-0.5 text-right font-mono-cad text-[#ffffff] font-bold text-xs focus:outline-none focus:border-[#a3a3a3]">
+                            <span class="text-[#8a8a8a] text-[11px]">cm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="rng-foot-shift" min="-30" max="30" step="0.5" value="0" class="w-full">
+                </div>
+                <p class="text-[10px] text-[#8a8a8a] leading-snug">Każda stopa jest dopasowana do swojego stopnia: palce kończą się podanym odstępem przed noskiem następnego stopnia. Przesunięcie przesuwa wszystkie ślady razem (dodatnie = w stronę wyjścia).</p>
+            </div>
+
+        </aside>
+
+        <!-- ŚRODKOWY OBSZAR ROBOCZY: Czysty biały arkusz rzutów -->
+        <main class="flex-1 relative cad-viewport overflow-hidden flex items-center justify-center" id="viewport-container">
+            
+            <!-- Subtelna podwójna ramka arkusza kreślarskiego -->
+            <div class="pointer-events-none absolute inset-2.5 border border-[#1a1a1a]/30 z-10"></div>
+            <div class="pointer-events-none absolute inset-3.5 border border-[#525252]/25 z-10"></div>
+
+            <!-- Nagłówek techniczny w górnej części białego arkusza -->
+            <div class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 text-center z-10 w-full max-w-2xl px-4">
+                <div class="font-patent-title text-sm sm:text-lg md:text-xl font-bold text-[#111111] tracking-[0.14em] uppercase">
+                    • Spiralis Fluida •
+                </div>
+                <div class="font-patent-serif text-[10px] sm:text-xs text-[#333333] tracking-widest uppercase mt-0.5">
+                    Zabieg stopni krzywą C2 — płynne przejście łuku w prostą
+                </div>
+                <div class="flex justify-between items-center text-[10px] sm:text-[11px] font-mono-cad text-[#262626] border-b border-[#111111]/30 pb-1 mt-1 px-2">
+                    <span id="patent-date-lbl">DATA</span>
+                    <span id="patent-fig-subtitle" class="font-bold italic font-patent-serif">Rzut 2D</span>
+                    <span data-no-pan class="pointer-events-auto">KLIENT: <span id="patent-client-lbl" contenteditable="true" spellcheck="false" title="Kliknij, aby zmienić nazwę klienta (Enter zatwierdza)" class="cursor-text border-b border-dashed border-[#111111]/40 outline-none focus:border-[#111111]">Kowalski</span></span>
+                </div>
+            </div>
+
+            <!-- Pasek kontekstowy rozwinięcia policzka -->
+            <div id="cheek-view-toolbar" class="hidden">
+                <span class="text-xs font-bold text-[#111111] font-patent-serif px-1">Rozwijany policzek:</span>
+                <div class="flex rounded-md bg-[#ededed] p-0.5 border border-[#737373]">
+                    <button id="btn-dev-outer" class="px-2.5 py-1 rounded text-xs font-bold bg-[#1a1a1a] text-[#ffffff] shadow-xs transition">
+                        Policzek Zewnętrzny (R<sub>zew</sub>)
+                    </button>
+                    <button id="btn-dev-inner" class="px-2.5 py-1 rounded text-xs font-medium text-[#333333] hover:text-[#000000] transition">
+                        Policzek Wewnętrzny (R<sub>wew</sub>)
+                    </button>
+                </div>
+                <span id="cheek-dev-summary" class="text-[11px] font-mono-cad text-[#262626] px-1 hidden md:inline">Dł. rozwinięta: 0 cm</span>
+            </div>
+
+            <!-- Wykres płynności boków stopni: nakładka o stałym położeniu i rozmiarze (nie podlega zoomowi ani przesuwaniu rzutu) -->
+            <svg id="width-chart" viewBox="0 0 400 230" width="400" height="230" class="pointer-events-none absolute right-5 z-10" style="top:92px;display:none" role="img" aria-label="Płynność boków stopni przy policzkach"></svg>
+
+            <svg id="stride-chart" viewBox="0 0 400 150" width="400" height="150" class="pointer-events-none absolute right-5 z-10" style="top:330px;display:none" role="img" aria-label="Długość kroku między śladami stóp"></svg>
+
+            <!-- Główny element SVG -->
+            <svg id="cad-svg" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <!-- Siatka kreślarska w neutralnych odcieniach szarości na białym tle -->
+                    <pattern id="grid-small" width="10" height="10" patternUnits="userSpaceOnUse">
+                        <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#a3a3a3" stroke-width="0.1" opacity="0.4"/>
+                    </pattern>
+                    <pattern id="grid-large" width="50" height="50" patternUnits="userSpaceOnUse">
+                        <rect width="50" height="50" fill="url(#grid-small)"/>
+                        <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#737373" stroke-width="0.7" opacity="0.1"/>
+                    </pattern>
+
+                    <!-- Kreskowanie techniczne czarnym tuszem dla słupa centralnego i gniazd -->
+                    <pattern id="patent-hatch" width="5" height="5" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                        <line x1="0" y1="0" x2="0" y2="5" stroke="#52FF00" stroke-width="0.5" opacity="0.15"/>
+                    </pattern>
+
+                    <!-- Grot strzałki czarnym tuszem dla linii biegu -->
+                    <marker id="arrow-walkline" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#52FF00"/>
+                    </marker>
+
+                    <!-- Ukośne kreski kreślarskie dla wymiarów -->
+                    <marker id="dim-tick" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 2 8 L 8 2" stroke="#111111" stroke-width="0.4"/>
+                    </marker>
+                    <marker id="dim-tick-emerald" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 2 8 L 8 2" stroke="#111111" stroke-width="0.4"/>
+                    </marker>
+                </defs>
+
+                <!-- Warstwa białego tła z neutralną siatką -->
+                <g id="layer-grid">
+                    <rect x="-15000" y="-15000" width="30000" height="30000" fill="#ffffff"/>
+                    <rect id="grid-pattern-rect" x="-15000" y="-15000" width="30000" height="30000" fill="url(#grid-large)"/>
+                    <line x1="-15000" y1="0" x2="15000" y2="0" stroke="#737373" stroke-width="0.65" stroke-dasharray="6,4" opacity="0.55"/>
+                    <line x1="0" y1="-15000" x2="0" y2="15000" stroke="#737373" stroke-width="0.65" stroke-dasharray="6,4" opacity="0.55"/>
+                </g>
+
+                <!-- Warstwa główna geometrii (wypełnienia stopni lub obrys wangi i gniazda) -->
+                <g id="layer-stairs"></g>
+
+                <!-- Warstwa konturów policzków / podstopnic -->
+                <g id="layer-cheeks"></g>
+
+                <!-- Warstwa linii biegu / linii przejścia łuk-prosta -->
+                <g id="layer-walkline"></g>
+
+                <!-- Warstwa numeracji i oznaczeń -->
+                <g id="layer-labels"></g>
+
+                <!-- Warstwa wymiarowania architektonicznego -->
+                <g id="layer-dimensions"></g>
+            </svg>
+            <svg id="cnc-part-drawing-preview" viewBox="0 0 244 122" role="img" aria-label="Podgląd raportowego rysunku części CNC" class="absolute inset-0 w-full h-full bg-[#f4f4f4] cursor-grab active:cursor-grabbing" style="display:none;pointer-events:auto;touch-action:none"></svg>
+
+            <!-- Legenda monochromatyczna w lewym dolnym rogu białego arkusza -->
+            <div id="cad-legend" class="absolute bottom-4 left-4 bg-[#ffffff]/95 backdrop-blur border border-[#525252]/75 shadow-sm rounded-lg p-2.5 text-[11px] space-y-1 pointer-events-none hidden sm:block text-[#111111]">
+                <div class="font-bold font-patent-serif italic border-b border-[#525252]/35 pb-1 mb-1">Legenda rysunku technicznego</div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-0.5 bg-[#111111] inline-block"></span>
+                    <span class="text-[#262626]">Policzki (R<sub>wew</sub> / R<sub>zew</sub>) i krawędzie trepów</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-0.5 border-t-2 border-dashed border-[#111111] inline-block"></span>
+                    <span class="text-[#262626]">Linia biegu (stały krok <strong>b = g</strong>)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-3 inline-block border" style="background:rgba(124,58,237,.4);border-color:#7c3aed"></span><span class="w-4 h-3 inline-block border" style="background:rgba(14,116,144,.4);border-color:#0e7490"></span>
+                    <span class="text-[#262626]">Ślady stóp: wewn. / zewn. (liczby = udział stopy na kolejnych stopniach, %)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-1 inline-block rounded" style="background:#ff5200"></span>
+                    <span class="text-[#262626]">Przesunięcie krawędzi stopnia względem kropki nominalnej <strong>i·g</strong> [cm]</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-4 h-3 inline-block border border-[#ff6a00]" style="background:rgba(255,106,0,.45)"></span>
+                    <span class="text-[#262626]">Zakres miękkiego przejścia <strong>C2</strong> (pas biegu i fragment policzków)</span>
+                </div>
+            </div>
+
+            <!-- Kontrolki Zoom w prawym dolnym rogu białego arkusza -->
+            <div class="absolute bottom-4 right-4 flex items-center gap-1 bg-[#ffffff]/95 backdrop-blur border border-[#525252]/75 shadow-sm rounded-lg p-1 z-20">
+                <button id="btn-zoom-out" class="w-8 h-8 flex items-center justify-center text-[#111111] hover:bg-[#e5e5e5] rounded font-bold" title="Oddal">−</button>
+                <span id="zoom-level" class="text-xs font-mono-cad text-[#111111] font-bold px-2">100%</span>
+                <button id="btn-zoom-in" class="w-8 h-8 flex items-center justify-center text-[#111111] hover:bg-[#e5e5e5] rounded font-bold" title="Przybliż">+</button>
+            </div>
+
+            <!-- Powiadomienie Toast -->
+            <div id="toast-msg" class="fixed top-16 left-1/2 -translate-x-1/2 bg-[#1a1a1a] border border-[#595959] text-[#ffffff] px-4 py-2 rounded-lg shadow-xl text-xs font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+                Komunikat
+            </div>
+        </main>
+
+        <!-- PRAWY PANEL: Podsumowanie obliczeń, ergonomia oraz tabela gniazd CNC (monochromatyczny) -->
+        <aside class="w-full lg:w-80 xl:w-96 bg-[#121212] border-t lg:border-t-0 lg:border-l border-[#2b2b2b] overflow-y-auto p-3 space-y-3 shrink-0 max-h-[30vh] lg:max-h-full z-10">
+            
+            <div class="bg-[#1a1a1a] border border-[#454545] rounded-xl p-2.5 space-y-2.5" id="cnc-dxf-panel">
+                <div class="flex items-center justify-between border-b border-[#333333] pb-1.5">
+                    <h2 class="text-[11px] font-bold uppercase tracking-wider text-[#f5f5f5] font-patent-title">DXF · Rysunek części</h2>
+                    <span class="text-[10px] font-mono-cad text-[#a3a3a3]">RAPORTOWY UKŁAD</span>
+                </div>
+                <div class="text-[10px] text-[#bdbdbd] leading-relaxed">Automatyczny rysunek wszystkich elementów. Każda część otrzymuje osobną ramkę, nazwę i wymiary. Policzek jest obracany według najdłuższej osi, a stopień noskiem w dół.</div>
+                <div id="cnc-dxf-status" class="text-[10px] text-[#a3a3a3] leading-relaxed">Rysunek części aktualizuje się automatycznie po zmianie geometrii.</div>
+                <button id="btn-cnc-export-dxf" class="w-full px-3 py-2 rounded-lg bg-[#4a4a4a] hover:bg-[#5a5a5a] border border-[#777] text-white text-xs font-bold transition">Eksportuj rysunek części do DXF</button>
+                <button id="btn-cnc-export-pdf" class="w-full px-3 py-2 rounded-lg bg-[#292929] hover:bg-[#383838] border border-[#666] text-white text-xs font-bold transition">Raport PDF</button>
+                <div class="text-[9px] text-[#888] leading-relaxed">DXF w mm, skala 1:1. Warstwy: ramki, obrysy policzków i stopni, gniazda, opisy oraz wymiary. Czopy stopni są częścią rzeczywistego obrysu formatek; głębokość gniazd jest opisana na rysunku. Bez arkusza materiału i ręcznego nestingu; obróbkę wykonuje zewnętrzny CAM.</div>
+                <div class="border-t border-[#383838] pt-2 space-y-1">
+                    
+                    <div class="text-[9px] text-[#999]">Program przygotowuje uporządkowany rysunek warstwowy. Nie generuje ścieżek frezu ani G-code.</div>
+                    <div id="cnc-consistency-status" class="text-[9px] text-[#aaa] leading-relaxed">Kontrola uruchomi się po wygenerowaniu geometrii schodów.</div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-[#FF5200] font-patent-title">Analiza &amp; Specyfikacja</h2>
+                <span class="text-[10px] font-mono-cad font-bold text-[#f5f5f5] bg-[#292929] border border-[#4a4a4a] px-2 py-0.5 rounded">h = H/N</span>
+            </div>
+
+            <!-- Kafelki głównych parametrów -->
+            <div class="grid grid-cols-2 gap-2">
+                <div class="bg-[#1a1a1a] border border-[#303030] rounded-xl p-2">
+                    <div class="text-[10px] text-[#8a8a8a]">Podniesienie stopnia (h)</div>
+                    <div id="out-rise-h" class="text-sm font-bold font-mono-cad text-[#ffffff] mt-0.5">20.00 cm</div>
+                </div>
+                <div class="bg-[#1a1a1a] border border-[#303030] rounded-xl p-2">
+                    <div class="text-[10px] text-[#8a8a8a]">Wzór Blondela (2h + g)</div>
+                    <div id="out-blondel" class="text-sm font-bold font-mono-cad text-[#f5f5f5] mt-0.5">65.0 cm</div>
+                </div>
+                <div class="bg-[#1a1a1a] border border-[#303030] rounded-xl p-2">
+                    <div class="text-[10px] text-[#8a8a8a]">Stopni na łuku / prostej</div>
+                    <div id="out-steps-split" class="text-xs font-bold font-mono-cad text-[#f5f5f5] mt-0.5">13.96 / 6.04</div>
+                </div>
+                <div class="bg-[#1a1a1a] border border-[#303030] rounded-xl p-2">
+                    <div class="text-[10px] text-[#8a8a8a]">Promień linii biegu (R<sub>biegu</sub>)</div>
+                    <div id="out-r-walk" class="text-sm font-bold font-mono-cad text-[#ffffff] mt-0.5">100.0 cm</div>
+                </div>
+            </div>
+
+            <!-- Podsumowanie wymiarowe biegu i policzków -->
+            <div class="bg-[#1a1a1a] border border-[#303030] rounded-xl p-2.5 space-y-1.5 text-xs">
+                <div class="flex justify-between items-center">
+                    <span class="text-[#8a8a8a]">Szerokość biegu (B):</span>
+                    <span id="out-width" class="font-mono-cad font-bold text-[#f5f5f5]">100.0 cm</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-[#8a8a8a]">Krok w linii biegu (stałe g):</span>
+                    <span id="out-tread-walk" class="font-mono-cad font-bold text-[#ffffff]">25.00 cm</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-[#8a8a8a]">Dł. łuku / prostej linii biegu:</span>
+                    <span id="out-lengths" class="font-mono-cad font-bold text-[#f5f5f5]">349.1 / 150.9 cm</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-[#8a8a8a]">Dł. rozwinięta policzka (zew/wew):</span>
+                    <span id="out-cheek-lengths" class="font-mono-cad font-bold text-[#f5f5f5]">— / — cm</span>
+                </div>
+                <div class="pt-1 border-t border-[#2b2b2b] space-y-1">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[#8a8a8a]">Szer. przy policzku wewn. (w<sub>wew</sub>):</span>
+                        <span id="out-tread-in" class="font-mono-cad font-medium text-[#f5f5f5]">— cm</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-[#8a8a8a]">Szer. przy policzku zewn. (w<sub>zew</sub>):</span>
+                        <span id="out-tread-out" class="font-mono-cad font-medium text-[#f5f5f5]">— cm</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DIAGNOSTYKA WACHLARZA STOPNI I SZEROKOŚCI GNIAZD -->
+            <div class="bg-[#1a1a1a] border border-[#383838] rounded-xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between border-b border-[#2b2b2b] pb-1.5">
+                    <h3 class="text-[15px] font-bold uppercase tracking-wider text-[#FF5200] font-patent-title">Diagnostyka Wachlarza</h3>
+                    <span id="diag-quality-badge" class="text-[15px] font-mono-cad font-bold text-[#ffffff] bg-[#292929] border border-[#595959] px-1.5 py-0.5 rounded">Ocena: —/100</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="bg-[#0d0d0d] border border-[#2b2b2b] rounded-lg p-2">
+                        <div class="text-[10px] text-[#8a8a8a]">Rozrzut pól stopni (CV<sub>A</sub>)</div>
+                        <div id="diag-area-cv" class="text-xs font-bold font-mono-cad text-[#ffffff] mt-0.5">—%</div>
+                        <div id="diag-area-maxdev" class="text-[10px] font-mono-cad text-[#8a8a8a] mt-0.5">max ΔA: —%</div>
+                    </div>
+                    <div class="bg-[#0d0d0d] border border-[#2b2b2b] rounded-lg p-2">
+                        <div class="text-[10px] text-[#8a8a8a]">Rozstęp gniazd (w<sub>max</sub>−w<sub>min</sub>)</div>
+                        <div id="diag-slot-span" class="text-xs font-bold font-mono-cad text-[#ffffff] mt-0.5">— cm</div>
+                        <div id="diag-slot-step" class="text-[10px] font-mono-cad text-[#8a8a8a] mt-0.5">skok RMS: — cm</div>
+                    </div>
+                </div>
+                <p id="diag-summary-note" class="text-[10px] text-[#a3a3a3] leading-snug">
+                    Obliczanie wskaźników równomierności pól i gniazd...
+                </p>
+            </div>
+
+            <!-- ŚLADY STÓP: PODSUMOWANIE I TABELA -->
+            <div id="footprint-panel" class="bg-[#1a1a1a] border border-[#383838] rounded-xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between border-b border-[#2b2b2b] pb-1.5">
+                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-[#ffffff] font-patent-title">Ślady stóp</h3>
+                    <span id="fp-badge" class="text-[10px] font-mono-cad text-[#f5f5f5] bg-[#292929] border border-[#4a4a4a] px-1.5 py-0.5 rounded">—</span>
+                </div>
+                <p id="fp-summary" class="text-[10px] text-[#a3a3a3] leading-snug"></p>
+                <div class="overflow-x-auto max-h-64 border border-[#262626] rounded">
+                    <table class="w-full text-[10px] font-mono-cad text-left border-collapse">
+                        <thead class="text-[#8a8a8a] border-b border-[#2b2b2b] sticky top-0 bg-[#0d0d0d]">
+                            <tr><th class="py-1 px-1.5">Nr</th><th class="py-1 px-1.5">Strona</th><th class="py-1 px-1.5 text-right">Krok</th><th class="py-1 px-1.5 text-right">Głęb.</th><th class="py-1 px-1.5 text-right">Stopnie [%]</th></tr>
+                        </thead>
+                        <tbody id="fp-table-body" class="divide-y divide-[#262626] text-[#e5e5e5]"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TABELA WSPÓŁRZĘDNYCH GNIAZD CNC -->
+            <!-- TABELE GNIAZD: POLICZEK WEWNĘTRZNY I ZEWNĘTRZNY -->
+            <div class="bg-[#1a1a1a] border border-[#303030] rounded-xl p-2.5 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-[#2b2b2b] pb-1.5">
+                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-[#ffffff] font-patent-title">Tabele Gniazd</h3>
+                    <span class="text-[10px] font-mono-cad text-[#f5f5f5] bg-[#292929] border border-[#4a4a4a] px-1.5 py-0.5 rounded">Nr / Szer.</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <!-- Tabela policzka wewnętrznego -->
+                    <div class="space-y-1">
+                        <div class="text-[10px] font-mono-cad font-bold text-[#cccccc] bg-[#141414] border border-[#2b2b2b] rounded px-1.5 py-1 text-center">
+                            Wewnętrzny (R<sub>wew</sub>)
+                        </div>
+                        <div class="overflow-x-auto max-h-64 border border-[#262626] rounded">
+                            <table class="w-full text-[10px] font-mono-cad text-left border-collapse">
+                                <thead class="text-[#8a8a8a] border-b border-[#2b2b2b] sticky top-0 bg-[#0d0d0d]">
+                                    <tr>
+                                        <th class="py-1 px-1.5">Nr stopnia</th>
+                                        <th class="py-1 px-1.5 text-right">Szerokość</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cnc-table-inner-body" class="divide-y divide-[#262626] text-[#e5e5e5]">
+                                    <!-- Wypełniane dynamicznie -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tabela policzka zewnętrznego -->
+                    <div class="space-y-1">
+                        <div class="text-[10px] font-mono-cad font-bold text-[#cccccc] bg-[#141414] border border-[#2b2b2b] rounded px-1.5 py-1 text-center">
+                            Zewnętrzny (R<sub>zew</sub>)
+                        </div>
+                        <div class="overflow-x-auto max-h-64 border border-[#262626] rounded">
+                            <table class="w-full text-[10px] font-mono-cad text-left border-collapse">
+                                <thead class="text-[#8a8a8a] border-b border-[#2b2b2b] sticky top-0 bg-[#0d0d0d]">
+                                    <tr>
+                                        <th class="py-1 px-1.5">Nr stopnia</th>
+                                        <th class="py-1 px-1.5 text-right">Szerokość</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="cnc-table-outer-body" class="divide-y divide-[#262626] text-[#e5e5e5]">
+                                    <!-- Wypełniane dynamicznie -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Komunikat diagnostyczny -->
+            <div id="status-box" class="rounded-xl p-2.5 border text-xs space-y-1 bg-[#1a1a1a] border-[#303030] text-[#cccccc]">
+                <div class="font-bold flex items-center gap-1.5 text-[#ffffff]" id="status-title">
+                    <span>✓ Specyfikacja poprawna</span>
+                </div>
+                <p id="status-desc" class="text-[11px] text-[#8a8a8a] leading-relaxed">
+                    Podniesienie h = H/N rozłożone równomiernie na wszystkie stopnie.
+                </p>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Okno zapisu projektów -->
+    <div id="project-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+        <section class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#383d46] bg-[#22252b] p-5 text-[#e5e5e5] shadow-2xl">
+            <div class="flex items-center justify-between mb-5"><h2 class="font-patent-title text-2xl">ZAPIS USTAWIEŃ</h2><button id="project-close" class="rounded-full border border-[#414650] px-5 py-2">Zamknij</button></div>
+            <p class="text-sm text-[#a3a3a3] mb-4">Ustawienia projektu możesz zapisać i przywrócić po ponownym otwarciu strony.</p>
+            <div class="flex gap-2 mb-5"><input id="project-name" class="min-w-0 flex-1 rounded-xl border border-[#414650] bg-[#1c1f25] px-3 py-3 font-mono-cad" placeholder="Nazwa projektu, np. Kowalski — salon"><button id="project-save-confirm" class="rounded-full bg-[#e8b66d] px-6 font-bold text-[#171717]">Zapisz</button></div>
+            <div id="saved-project-list" class="space-y-2"></div>
+            <div class="mt-5 border-t border-[#414650] pt-5 flex flex-wrap gap-2"><button id="project-export-json" class="rounded-full border border-[#414650] px-5 py-3">Eksport do pliku JSON</button><button id="project-import-json" class="rounded-full border border-[#414650] px-5 py-3">Import z pliku JSON</button><input id="project-import-file" type="file" accept="application/json,.json" class="hidden"></div>
+        </section>
+    </div>
+
+    <!-- Moduł wyceny -->
+    <div id="quote-modal" class="fixed inset-0 z-50 hidden items-start justify-center overflow-y-auto bg-[#202329] p-4 sm:p-6">
+        <section class="w-full max-w-7xl text-[#e5e5e5]">
+            <div class="flex items-start justify-between mb-4"><div><div class="text-[10px] tracking-[.25em] text-[#e8b66d]">MODUŁ WYCENY</div><h2 class="font-patent-title text-3xl">WYCENA</h2><p id="quote-model-summary" class="font-mono-cad text-xs text-[#a3a3a3] mt-1">Parametry aktualnego modelu</p></div><div class="flex gap-2"><button id="quote-print" class="rounded-full bg-[#e8b66d] px-4 py-2 text-sm font-bold text-[#171717]">Wycena do PDF</button><button id="quote-defaults" class="rounded-full border border-[#414650] px-4 py-2 text-sm">Domyślne</button><button id="quote-close" class="rounded-full border border-[#414650] px-4 py-2 text-sm">Zamknij</button></div></div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="quote-inputs">
+                    <div class="sm:col-span-2 text-[11px] tracking-[.2em] text-[#e8b66d]">MATERIAŁ</div>
+                    <label class="text-xs text-[#a3a3a3]">Gęstość materiału [kg/m³]<input data-q="density" type="number" value="700" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Cena materiału [zł/m³]<input data-q="materialRate" type="number" value="4500" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Odpad / zapas na rozkroje [%]<input data-q="wastePct" type="number" value="30" class="quote-input"></label>
+                    <div class="sm:col-span-2 text-[11px] tracking-[.2em] text-[#e8b66d] mt-2">ROBOCIZNA</div>
+                    <label class="text-xs text-[#a3a3a3]">Projekt i przygotowanie CNC [godz.]<input data-q="projectHours" type="number" value="8" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Stawka — projekt [zł/godz.]<input data-q="projectRate" type="number" value="150" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Obróbka CNC — czas maszyny [godz.]<input data-q="cncHours" type="number" value="20" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Stawka — CNC [zł/godz.]<input data-q="cncRate" type="number" value="180" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Przejazdy po obrysach [×]<input data-q="passes" type="number" value="3" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Posuw roboczy CNC [m/min]<input data-q="feed" type="number" value="6" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Średnica frezu [mm]<input data-q="toolDia" type="number" value="10" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Skrawanie na przejazd w głąb [mm]<input data-q="stepdown" type="number" value="6" class="quote-input"></label>
+                    <div class="sm:col-span-2 rounded-xl bg-[#2c3038] p-3 text-xs text-[#c5c7cc] space-y-2"><div id="quote-cnc-estimate">—</div><div class="text-[10px] text-[#999]">Orientacyjny czas na podstawie długości obrysów i gniazd — to nie jest programowanie ścieżek narzędzia.</div><button id="quote-use-estimate" type="button" class="rounded-full border border-[#414650] px-3 py-1 text-[11px]">Użyj szacunku jako czasu CNC</button></div>
+                    <label class="text-xs text-[#a3a3a3]">Szlifowanie i wykończenie ręczne [godz.]<input data-q="finishHours" type="number" value="24" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Stawka — wykończenie [zł/godz.]<input data-q="finishRate" type="number" value="100" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Montaż — czas pracy [godz.]<input data-q="assemblyHours" type="number" value="16" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Liczba pracowników przy montażu [os.]<input data-q="workers" type="number" value="2" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Stawka — montaż (za osobę) [zł/godz.]<input data-q="assemblyRate" type="number" value="120" class="quote-input"></label>
+                    <div class="sm:col-span-2 text-[11px] tracking-[.2em] text-[#e8b66d] mt-2">POZOSTAŁE</div>
+                    <label class="text-xs text-[#a3a3a3]">Olej / lakier (2× strony powierzchni) [zł/m²]<input data-q="finishMaterialRate" type="number" value="60" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Okucia, złącza, klej [zł]<input data-q="hardware" type="number" value="800" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Transport [zł]<input data-q="transport" type="number" value="600" class="quote-input"></label>
+                    <div class="sm:col-span-2 text-[11px] tracking-[.2em] text-[#e8b66d] mt-2">PODSUMOWANIE</div>
+                    <label class="text-xs text-[#a3a3a3]">Marża [%]<input data-q="marginPct" type="number" value="15" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Rabat [%]<input data-q="discountPct" type="number" value="0" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">VAT [%]<input data-q="vatPct" type="number" value="23" class="quote-input"></label>
+                    <label class="text-xs text-[#a3a3a3]">Ważność oferty [dni]<input data-q="validDays" type="number" value="14" class="quote-input"></label>
+                    <label class="sm:col-span-2 text-xs text-[#a3a3a3]">Klient<input data-q="client" type="text" class="quote-input"></label>
+                    <label class="sm:col-span-2 text-xs text-[#a3a3a3]">Nr oferty<input data-q="offerNo" type="text" class="quote-input"></label>
+                    <label class="sm:col-span-2 text-xs text-[#a3a3a3]">Uwagi na wycenie<textarea data-q="notes" rows="3" class="quote-input"></textarea></label>
+                </div>
+                <div class="rounded-2xl border border-[#373c45] bg-[#292d35] p-5 h-fit">
+                    <div class="text-[11px] tracking-[.2em] text-[#e8b66d] mb-3">KALKULACJA (AKTUALNY MODEL)</div><div id="quote-lines" class="space-y-3 text-sm"></div>
+                    <div class="border-t border-[#444a55] mt-4 pt-4 flex justify-between text-2xl font-patent-title text-[#e8b66d]"><span>Razem brutto</span><strong id="quote-total">—</strong></div>
+                    <div class="text-[11px] tracking-[.2em] text-[#e8b66d] mt-6 mb-2">RZUT Z GÓRY (PODGLĄD)</div><div id="quote-plan-preview" class="rounded-xl bg-[#202329] p-2"><svg id="quote-plan-svg" viewBox="0 0 400 300" class="w-full h-auto"></svg></div>
+                    <p class="text-[10px] text-[#999] mt-2">Wycena orientacyjna na podstawie geometrii i wprowadzonych stawek. Zweryfikuj materiał, czasy i technologię przed ofertą.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+    
+
+    <script src="./js/core/diagnostics.js"></script>
+    <script src="./js/core/geometry-contract.js"></script>
+    <script src="./js/modules/state.js"></script>
+    <script src="./js/modules/controls.js"></script>
+    <script src="./js/modules/dom.js"></script>
+    <script src="./js/modules/export.js"></script>
+    <script src="./js/modules/geometry-primitives.js"></script>
+    <script src="./js/modules/stair-analysis.js"></script>
+    <script src="./js/modules/stair-base-geometry.js"></script>
+    <script src="./js/modules/winding-methods.js"></script>
+    <script src="./js/modules/plan-renderer.js"></script>
+    <script src="./js/modules/cheek-renderer.js"></script>
+    <script src="./js/modules/cheek-development-data.js"></script>
+    <script src="./js/modules/viewport.js"></script>
+    <script src="./js/modules/cnc-data.js"></script>
+    <script src="./js/modules/cnc-step-parts.js"></script>
+    <script src="./js/modules/cnc-contours.js"></script>
+    <script src="./js/modules/cnc-workpieces.js"></script>
+    <script src="./js/modules/cnc-dxf-export.js"></script>
+    <script src="./js/modules/output-consistency.js"></script>
+    <script src="./js/modules/stair-geometry.js"></script>
+    <script src="./js/modules/fan-metrics.js"></script>
+    <script src="./js/modules/plan-cheeks.js"></script>
+    <script src="./js/modules/width-chart.js"></script>
+    <script src="./js/modules/footprints.js"></script>
+    <script src="./js/modules/report-pdf.js"></script>
+    <script src="./js/engine.js"></script>
+</body>
+</html>
