@@ -7,6 +7,12 @@ Generator 2d Staircase
 SPIRALIS-FLUIDA to aplikacja do projektowania i opracowywania geometrii schodów. Łączy parametryczne generowanie stopni, obliczanie geometrii policzków, wizualizację 2D oraz przygotowanie dokumentacji technicznej i produkcyjnej.
 
 Projekt powstaje z myślą o praktycznym zastosowaniu w stolarstwie, produkcji schodów i przygotowaniu elementów do dalszej obróbki CNC.
+By prawidłowo zaprojektować schody należy uważnie przyjrzeć się przede wszystkim rzucie 2d.
+To od niego zależy cała konstrukcja.
+Wygląd policzków zależy od łagodnego przebiegu zwężania i rozszerzania boków stopni.
+Od tego zaczęła się analiza.
+Potem by wyobrazić sobie jak faktycznie człowiek będzie po nich chodził pojawiły się moduł Step.
+Rozmieszczenie śladów stóp widać jak schody będą wygodne.
 
 
 <img src="obraz_2026-12-18_175406551.png" alt="Podgląd kalkulatora" width="600">
