@@ -103,6 +103,9 @@ Modułowa budowa ułatwia rozwój poszczególnych funkcji bez konieczności prze
 Celem SPIRALIS-FLUIDA jest stworzenie praktycznego narzędzia, które łączy projektowanie geometrii schodów z przygotowaniem dokumentacji technicznej i produkcyjnej.
 
 Projekt jest rozwijany etapami, z naciskiem na dokładność geometrii, czytelność rysunków oraz zgodność danych pomiędzy widokiem projektowym, rozwinięciami policzków i dokumentacją DXF.
+Równolegle pracuję nad innymi aspektami projektowania schodów.
+Wszystkie wersje znajdziesz tu:
+https://schody-dcef1.web.app
 
 **Status:** projekt w aktywnym rozwoju szukam nadal kierunku generatora by lepiej precyzować geometrie schodów.
 
