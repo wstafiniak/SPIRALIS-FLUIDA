@@ -8,6 +8,10 @@ SPIRALIS-FLUIDA to aplikacja do projektowania i opracowywania geometrii schodów
 
 Projekt powstaje z myślą o praktycznym zastosowaniu w stolarstwie, produkcji schodów i przygotowaniu elementów do dalszej obróbki CNC.
 
+
+<img src="obraz_2026-12-18_175406551.png" alt="Podgląd kalkulatora" width="600">
+
+
 ## Najważniejsze funkcje
 
 ### 1. Parametryczne projektowanie schodów
